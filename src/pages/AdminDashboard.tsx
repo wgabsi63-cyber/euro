@@ -30,6 +30,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DriverManagement } from "@/components/DriverManagement";
+import { DeliveryStatistics } from "@/components/DeliveryStatistics";
 import { useToast } from "@/hooks/use-toast";
 import {
   Truck,
@@ -46,6 +47,7 @@ import {
   CheckCircle2,
   Home,
   Users,
+  BarChart3,
 } from "lucide-react";
 
 type DeliveryStatus = "en_attente" | "en_cours" | "livre";
@@ -381,7 +383,7 @@ const AdminDashboard = () => {
       {/* Main Content */}
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsList className="grid w-full max-w-lg grid-cols-3">
             <TabsTrigger value="requests" className="flex items-center gap-2">
               <Package className="w-4 h-4" />
               Demandes
@@ -389,6 +391,10 @@ const AdminDashboard = () => {
             <TabsTrigger value="drivers" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
               Chauffeurs
+            </TabsTrigger>
+            <TabsTrigger value="statistics" className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Statistiques
             </TabsTrigger>
           </TabsList>
 
@@ -545,6 +551,11 @@ const AdminDashboard = () => {
           {/* Drivers Tab */}
           <TabsContent value="drivers">
             <DriverManagement />
+          </TabsContent>
+
+          {/* Statistics Tab */}
+          <TabsContent value="statistics">
+            <DeliveryStatistics />
           </TabsContent>
         </Tabs>
       </main>
