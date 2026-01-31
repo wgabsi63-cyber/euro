@@ -27,7 +27,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/StatusBadge";
+import { DriverManagement } from "@/components/DriverManagement";
 import { useToast } from "@/hooks/use-toast";
 import {
   Truck,
@@ -43,6 +45,7 @@ import {
   Clock,
   CheckCircle2,
   Home,
+  Users,
 } from "lucide-react";
 
 type DeliveryStatus = "en_attente" | "en_cours" | "livre";
@@ -81,6 +84,7 @@ const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const [activeTab, setActiveTab] = useState("requests");
   const [requests, setRequests] = useState<DeliveryRequest[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -146,9 +150,9 @@ const AdminDashboard = () => {
   const updateStatus = async (requestId: string, newStatus: DeliveryStatus) => {
     setIsSaving(true);
     try {
-      const updateData: Partial<DeliveryRequest> = { 
+      const updateData: Partial<DeliveryRequest> = {
         status: newStatus,
-        ...(newStatus === "livre" ? { completed_at: new Date().toISOString() } : {})
+        ...(newStatus === "livre" ? { completed_at: new Date().toISOString() } : {}),
       };
 
       const { error } = await supabase
@@ -158,12 +162,12 @@ const AdminDashboard = () => {
 
       if (error) throw error;
 
-      setRequests(prev =>
-        prev.map(r => r.id === requestId ? { ...r, ...updateData } : r)
+      setRequests((prev) =>
+        prev.map((r) => (r.id === requestId ? { ...r, ...updateData } : r))
       );
 
       if (selectedRequest?.id === requestId) {
-        setSelectedRequest(prev => prev ? { ...prev, ...updateData } : null);
+        setSelectedRequest((prev) => (prev ? { ...prev, ...updateData } : null));
       }
 
       toast({ title: "Statut mis à jour" });
@@ -184,20 +188,28 @@ const AdminDashboard = () => {
     try {
       const { error } = await supabase
         .from("delivery_requests")
-        .update({ 
+        .update({
           assigned_driver_id: driverId,
-          status: "en_cours" as DeliveryStatus
+          status: "en_cours" as DeliveryStatus,
         })
         .eq("id", requestId);
 
       if (error) throw error;
 
-      setRequests(prev =>
-        prev.map(r => r.id === requestId ? { ...r, assigned_driver_id: driverId, status: "en_cours" as DeliveryStatus } : r)
+      setRequests((prev) =>
+        prev.map((r) =>
+          r.id === requestId
+            ? { ...r, assigned_driver_id: driverId, status: "en_cours" as DeliveryStatus }
+            : r
+        )
       );
 
       if (selectedRequest?.id === requestId) {
-        setSelectedRequest(prev => prev ? { ...prev, assigned_driver_id: driverId, status: "en_cours" as DeliveryStatus } : null);
+        setSelectedRequest((prev) =>
+          prev
+            ? { ...prev, assigned_driver_id: driverId, status: "en_cours" as DeliveryStatus }
+            : null
+        );
       }
 
       toast({ title: "Chauffeur assigné" });
@@ -223,12 +235,14 @@ const AdminDashboard = () => {
 
       if (error) throw error;
 
-      setRequests(prev =>
-        prev.map(r => r.id === requestId ? { ...r, internal_notes: internalNote } : r)
+      setRequests((prev) =>
+        prev.map((r) => (r.id === requestId ? { ...r, internal_notes: internalNote } : r))
       );
 
       if (selectedRequest?.id === requestId) {
-        setSelectedRequest(prev => prev ? { ...prev, internal_notes: internalNote } : null);
+        setSelectedRequest((prev) =>
+          prev ? { ...prev, internal_notes: internalNote } : null
+        );
       }
 
       toast({ title: "Notes sauvegardées" });
@@ -256,7 +270,7 @@ const AdminDashboard = () => {
   };
 
   // Filter requests
-  const filteredRequests = requests.filter(request => {
+  const filteredRequests = requests.filter((request) => {
     const matchesSearch =
       request.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       request.tracking_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -271,14 +285,14 @@ const AdminDashboard = () => {
   // Stats
   const stats = {
     total: requests.length,
-    pending: requests.filter(r => r.status === "en_attente").length,
-    inProgress: requests.filter(r => r.status === "en_cours").length,
-    delivered: requests.filter(r => r.status === "livre").length,
+    pending: requests.filter((r) => r.status === "en_attente").length,
+    inProgress: requests.filter((r) => r.status === "en_cours").length,
+    delivered: requests.filter((r) => r.status === "livre").length,
   };
 
   const getDriverName = (driverId: string | null) => {
     if (!driverId) return "Non assigné";
-    const driver = drivers.find(d => d.id === driverId);
+    const driver = drivers.find((d) => d.id === driverId);
     return driver?.full_name || "Inconnu";
   };
 
@@ -349,7 +363,10 @@ const AdminDashboard = () => {
             </div>
 
             <div className="flex items-center gap-4">
-              <Link to="/" className="text-primary-foreground/70 hover:text-primary-foreground text-sm">
+              <Link
+                to="/"
+                className="text-primary-foreground/70 hover:text-primary-foreground text-sm"
+              >
                 Voir le site
               </Link>
               <Button onClick={handleLogout} variant="heroOutline" size="sm">
@@ -363,154 +380,173 @@ const AdminDashboard = () => {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center">
-                <Package className="w-5 h-5 text-foreground" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{stats.total}</p>
-                <p className="text-sm text-muted-foreground">Total</p>
-              </div>
-            </div>
-          </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full max-w-md grid-cols-2">
+            <TabsTrigger value="requests" className="flex items-center gap-2">
+              <Package className="w-4 h-4" />
+              Demandes
+            </TabsTrigger>
+            <TabsTrigger value="drivers" className="flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              Chauffeurs
+            </TabsTrigger>
+          </TabsList>
 
-          <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Clock className="w-5 h-5 text-blue-600" />
+          {/* Requests Tab */}
+          <TabsContent value="requests" className="space-y-6">
+            {/* Stats */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center">
+                    <Package className="w-5 h-5 text-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">{stats.total}</p>
+                    <p className="text-sm text-muted-foreground">Total</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{stats.pending}</p>
-                <p className="text-sm text-muted-foreground">En attente</p>
+
+              <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <Clock className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">{stats.pending}</p>
+                    <p className="text-sm text-muted-foreground">En attente</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <Truck className="w-5 h-5 text-orange-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">{stats.inProgress}</p>
+                    <p className="text-sm text-muted-foreground">En cours</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">{stats.delivered}</p>
+                    <p className="text-sm text-muted-foreground">Livrées</p>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
-                <Truck className="w-5 h-5 text-orange-600" />
+            {/* Filters */}
+            <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Rechercher par nom, n° suivi, adresse..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+
+                <div className="flex gap-4">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-[180px]">
+                      <Filter className="w-4 h-4 mr-2" />
+                      <SelectValue placeholder="Filtrer par statut" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tous les statuts</SelectItem>
+                      <SelectItem value="en_attente">En attente</SelectItem>
+                      <SelectItem value="en_cours">En cours</SelectItem>
+                      <SelectItem value="livre">Livrées</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Button variant="outline" onClick={fetchRequests} disabled={isLoading}>
+                    <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
+                    Actualiser
+                  </Button>
+                </div>
               </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{stats.inProgress}</p>
-                <p className="text-sm text-muted-foreground">En cours</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-card rounded-xl p-4 shadow-sm border border-border">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{stats.delivered}</p>
-                <p className="text-sm text-muted-foreground">Livrées</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="bg-card rounded-xl p-4 shadow-sm border border-border mb-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher par nom, n° suivi, adresse..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
             </div>
 
-            <div className="flex gap-4">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <Filter className="w-4 h-4 mr-2" />
-                  <SelectValue placeholder="Filtrer par statut" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous les statuts</SelectItem>
-                  <SelectItem value="en_attente">En attente</SelectItem>
-                  <SelectItem value="en_cours">En cours</SelectItem>
-                  <SelectItem value="livre">Livrées</SelectItem>
-                </SelectContent>
-              </Select>
+            {/* Table */}
+            <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+              {isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                </div>
+              ) : filteredRequests.length === 0 ? (
+                <div className="text-center py-12">
+                  <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">Aucune demande trouvée</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>N° Suivi</TableHead>
+                        <TableHead>Client</TableHead>
+                        <TableHead className="hidden md:table-cell">Date demandée</TableHead>
+                        <TableHead>Statut</TableHead>
+                        <TableHead className="hidden lg:table-cell">Chauffeur</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredRequests.map((request) => (
+                        <TableRow key={request.id}>
+                          <TableCell className="font-mono text-sm">
+                            {request.tracking_number}
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <p className="font-medium">{request.client_name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {request.client_phone}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            {formatDate(request.requested_date)}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={request.status} />
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell">
+                            {getDriverName(request.assigned_driver_id)}
+                          </TableCell>
+                          <TableCell>
+                            <Button variant="ghost" size="sm" onClick={() => openDetail(request)}>
+                              <Eye className="w-4 h-4 mr-1" />
+                              Détails
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </div>
+          </TabsContent>
 
-              <Button variant="outline" onClick={fetchRequests} disabled={isLoading}>
-                <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
-                Actualiser
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-          ) : filteredRequests.length === 0 ? (
-            <div className="text-center py-12">
-              <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Aucune demande trouvée</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>N° Suivi</TableHead>
-                    <TableHead>Client</TableHead>
-                    <TableHead className="hidden md:table-cell">Date demandée</TableHead>
-                    <TableHead>Statut</TableHead>
-                    <TableHead className="hidden lg:table-cell">Chauffeur</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredRequests.map((request) => (
-                    <TableRow key={request.id}>
-                      <TableCell className="font-mono text-sm">
-                        {request.tracking_number}
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{request.client_name}</p>
-                          <p className="text-sm text-muted-foreground">{request.client_phone}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        {formatDate(request.requested_date)}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={request.status} />
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell">
-                        {getDriverName(request.assigned_driver_id)}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openDetail(request)}
-                        >
-                          <Eye className="w-4 h-4 mr-1" />
-                          Détails
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </div>
+          {/* Drivers Tab */}
+          <TabsContent value="drivers">
+            <DriverManagement />
+          </TabsContent>
+        </Tabs>
       </main>
 
       {/* Detail Dialog */}
@@ -537,7 +573,9 @@ const AdminDashboard = () => {
                   </div>
                   <Select
                     value={selectedRequest.status}
-                    onValueChange={(value) => updateStatus(selectedRequest.id, value as DeliveryStatus)}
+                    onValueChange={(value) =>
+                      updateStatus(selectedRequest.id, value as DeliveryStatus)
+                    }
                     disabled={isSaving}
                   >
                     <SelectTrigger className="w-[180px]">
@@ -579,11 +617,15 @@ const AdminDashboard = () => {
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground mb-1">Adresse de collecte</p>
-                    <p className="text-sm bg-secondary rounded-lg p-3">{selectedRequest.pickup_address}</p>
+                    <p className="text-sm bg-secondary rounded-lg p-3">
+                      {selectedRequest.pickup_address}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground mb-1">Adresse de livraison</p>
-                    <p className="text-sm bg-secondary rounded-lg p-3">{selectedRequest.delivery_address}</p>
+                    <p className="text-sm bg-secondary rounded-lg p-3">
+                      {selectedRequest.delivery_address}
+                    </p>
                   </div>
                 </div>
 
@@ -607,7 +649,9 @@ const AdminDashboard = () => {
                 {selectedRequest.client_notes && (
                   <div>
                     <p className="text-sm text-muted-foreground mb-1">Notes du client</p>
-                    <p className="text-sm bg-secondary rounded-lg p-3">{selectedRequest.client_notes}</p>
+                    <p className="text-sm bg-secondary rounded-lg p-3">
+                      {selectedRequest.client_notes}
+                    </p>
                   </div>
                 )}
 
@@ -630,7 +674,9 @@ const AdminDashboard = () => {
                       <SelectValue placeholder="Sélectionner un chauffeur" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="unassigned" disabled>Non assigné</SelectItem>
+                      <SelectItem value="unassigned" disabled>
+                        Non assigné
+                      </SelectItem>
                       {drivers.map((driver) => (
                         <SelectItem key={driver.id} value={driver.id}>
                           {driver.full_name} - {driver.phone}
@@ -659,9 +705,7 @@ const AdminDashboard = () => {
                     onClick={() => saveInternalNotes(selectedRequest.id)}
                     disabled={isSaving}
                   >
-                    {isSaving ? (
-                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    ) : null}
+                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                     Sauvegarder les notes
                   </Button>
                 </div>
