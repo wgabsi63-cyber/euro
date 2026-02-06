@@ -1,4 +1,7 @@
-import { Package, Zap, Globe, Building2 } from "lucide-react";
+import { Package, Zap, Globe, Building2, Wrench, Box } from "lucide-react";
+import { motion } from "framer-motion";
+import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { Link } from "react-router-dom";
 
 const services = [
   {
@@ -7,14 +10,24 @@ const services = [
     description: "Livraison le jour même ou J+1 pour vos envois urgents. Idéal pour les documents importants et colis prioritaires.",
   },
   {
+    icon: Building2,
+    title: "Transfert Entreprises",
+    description: "Solutions logistiques sur mesure pour les entreprises. Contrats dédiés et facturation mensuelle.",
+  },
+  {
     icon: Package,
     title: "Transport de Colis",
     description: "Transport sécurisé de colis de toutes tailles. Emballage professionnel et manipulation avec soin.",
   },
   {
-    icon: Building2,
-    title: "Service B2B",
-    description: "Solutions logistiques sur mesure pour les entreprises. Contrats dédiés et facturation mensuelle.",
+    icon: Box,
+    title: "Service Emballage",
+    description: "Vos meubles ou matériels sont protégés grâce à notre service d'emballage professionnel.",
+  },
+  {
+    icon: Wrench,
+    title: "Montage / Démontage",
+    description: "Service de montage et démontage professionnel pour vos meubles et équipements.",
   },
   {
     icon: Globe,
@@ -24,35 +37,50 @@ const services = [
 ];
 
 export function ServicesSection() {
-  return (
-    <section className="py-20 bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16 animate-fade-in">
-          <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
-            Nos Services
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Une gamme complète de solutions de livraison adaptées à vos besoins
-          </p>
-        </div>
+  const { ref, isVisible } = useScrollReveal();
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+  return (
+    <section className="py-20 bg-muted/30" ref={ref}>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={isVisible ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <p className="text-accent font-semibold mb-2">Services de Qualité</p>
+          <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+            Vous avez besoin d'un service de livraison de qualité ?
+          </h2>
+          <div className="w-24 h-1 bg-accent mx-auto mt-3 rounded-full" />
+        </motion.div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {services.map((service, index) => (
-            <div
+            <motion.div
               key={service.title}
-              className="group bg-card rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 border border-border hover:border-accent/30"
-              style={{ animationDelay: `${index * 0.1}s` }}
+              initial={{ opacity: 0, y: 30 }}
+              animate={isVisible ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
             >
-              <div className="w-14 h-14 bg-accent/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-accent/20 transition-colors">
-                <service.icon className="w-7 h-7 text-accent" />
+              <div className="group bg-card rounded-2xl p-8 shadow-md hover:shadow-xl transition-all duration-300 border border-border hover:border-accent/30 h-full hover:-translate-y-1">
+                <div className="w-16 h-16 bg-accent/10 rounded-2xl flex items-center justify-center mb-5 group-hover:bg-accent/20 transition-colors">
+                  <service.icon className="w-8 h-8 text-accent" />
+                </div>
+                <h3 className="text-xl font-bold text-card-foreground mb-3">
+                  {service.title}
+                </h3>
+                <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                  {service.description}
+                </p>
+                <Link
+                  to="/demande"
+                  className="text-accent font-semibold text-sm hover:underline inline-flex items-center gap-1 group-hover:gap-2 transition-all"
+                >
+                  En savoir plus →
+                </Link>
               </div>
-              <h3 className="text-lg font-semibold text-card-foreground mb-2">
-                {service.title}
-              </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {service.description}
-              </p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
